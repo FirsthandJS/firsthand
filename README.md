@@ -28,7 +28,7 @@ handler is created once and always reads the current value.
 <!-- headline:start -->
 <!-- prettier-ignore-start -->
 The whole runtime is **7.67 kB gzip** with no production dependencies. On the
-render/update set it is **1.71×** faster than React 19.3.0, **1.15×** faster than Solid 1.9.15 and **1.50×** faster than Vue 3.5.43
+render/update set it is **1.63×** faster than React 19.3.0, **1.13×** faster than Solid 1.9.15 and **1.48×** faster than Vue 3.5.43
 (geometric means of 27 scenarios, 95 % bootstrap intervals) — measured in the same browser session,
 with the same data and the same rendered DOM verified before any timing, and
 with every scenario published, including the 7 that Firsthand does not win.
@@ -283,8 +283,8 @@ conclusions using the same numbers.
 Intel(R) Core(TM) i7-8700K CPU @ 3.70GHz, 12 cores · Chromium via Playwright · Node v24.19.0 ·
 25 measured repetitions after 5 warmups ·
 production builds · interleaved in one browser session ·
-DOM equality verified before timing · commit `582b8c83` ·
-2026-11-24
+DOM equality verified before timing · commit `05d72a6d` ·
+2026-12-02
 
 Each implementation is written the way its own documentation writes it: React
 with memoised components and `flushSync`, Solid with a store and `<For>`,
@@ -294,39 +294,39 @@ milliseconds; every scenario is here, including the ones Firsthand loses.
 
 | Scenario | Firsthand | React | Solid | Vue | Fastest |
 | --- | ---: | ---: | ---: | ---: | :--- |
-| `mount-1k` | 32.59 ms | 38.76 ms | 34.65 ms | 37.10 ms | Firsthand 1.06× |
-| `mount-10k` | 376.16 ms | 656.24 ms | 404.84 ms | 445.59 ms | Firsthand 1.08× |
-| `replace-1k` | 39.72 ms | 52.00 ms | 42.52 ms | 44.88 ms | Firsthand 1.07× |
-| `replace-10k` | 437.88 ms | 771.56 ms | 476.14 ms | 486.30 ms | Firsthand 1.09× |
-| `update-every-10th-1k` | 7.55 ms | 8.25 ms | 7.46 ms | 11.31 ms | Solid 1.01× |
-| `update-every-10th-10k` | 84.02 ms | 94.11 ms | 81.75 ms | 122.12 ms | Solid 1.03× |
-| `select-row` | 0.440 ms | 0.505 ms | 0.690 ms | 3.23 ms | Firsthand 1.15× |
-| `append-1k-to-1k` | 38.43 ms | 44.48 ms | 43.55 ms | 45.69 ms | Firsthand 1.13× |
-| `append-1k-to-10k` | 67.45 ms | 79.61 ms | 82.86 ms | 108.19 ms | Firsthand 1.18× |
-| `remove-row` | 2.31 ms | 3.06 ms | 3.76 ms | 5.49 ms | Firsthand 1.32× |
-| `swap-rows-1k` | 2.59 ms | 33.81 ms | 4.02 ms | 5.64 ms | Firsthand 1.56× |
-| `swap-rows-10k` | 30.57 ms | 573.74 ms | 50.72 ms | 65.58 ms | Firsthand 1.66× |
-| `reverse-1k` | 31.23 ms | 35.09 ms | 33.22 ms | 34.56 ms | Firsthand 1.06× |
-| `reverse-10k` | 368.48 ms | 572.38 ms | 390.79 ms | 390.10 ms | Firsthand 1.06× |
-| `clear-1k` | 3.49 ms | 7.74 ms | 3.57 ms | 3.93 ms | Firsthand 1.02× |
-| `clear-10k` | 36.37 ms | 79.12 ms | 35.22 ms | 40.68 ms | Solid 1.03× |
-| `prepend-1k-to-10k` | 66.88 ms | 90.71 ms | 90.69 ms | 108.28 ms | Firsthand 1.36× |
-| `update-single-row-10k` | 28.10 ms | 33.57 ms | 26.01 ms | 66.95 ms | Solid 1.08× |
-| `conditional-branch-switch-1k` | 13.94 ms | 18.16 ms | 13.18 ms | 12.55 ms | Vue 1.05× |
-| `deep-tree-mount` | 1.05 ms | 1.41 ms | 1.01 ms | 1.12 ms | Solid 1.04× |
-| `context-change-1` ~ | 0.125 ms | 0.140 ms | 0.135 ms | 0.130 ms | Firsthand 1.04× |
-| `context-change-100` | 1.23 ms | 1.31 ms | 1.25 ms | 1.47 ms | Firsthand 1.02× |
-| `context-change-10k` | 132.33 ms | 134.45 ms | 130.11 ms | 152.80 ms | Solid 1.02× |
-| `rapid-updates-1k-unbatched` | 0.440 ms | 2.38 ms | 0.695 ms | 2.38 ms | Firsthand 1.58× |
-| `rapid-updates-1k-batched` ~ | 0.120 ms | 0.205 ms | 0.165 ms | 0.155 ms | Firsthand 1.29× |
-| `portal-update` ~ | 0.060 ms | 0.085 ms | 0.070 ms | 0.090 ms | Firsthand 1.17× |
-| `input-event-latency` ~ | 0.125 ms | 0.230 ms | 0.135 ms | 0.165 ms | Firsthand 1.08× |
+| `mount-1k` | 33.63 ms | 38.50 ms | 35.10 ms | 38.46 ms | Firsthand 1.04× |
+| `mount-10k` | 398.09 ms | 637.04 ms | 414.76 ms | 420.04 ms | Firsthand 1.04× |
+| `replace-1k` | 38.90 ms | 50.09 ms | 40.54 ms | 43.50 ms | Firsthand 1.04× |
+| `replace-10k` | 458.29 ms | 778.64 ms | 441.41 ms | 511.16 ms | Solid 1.04× |
+| `update-every-10th-1k` | 7.47 ms | 8.14 ms | 7.31 ms | 10.84 ms | Solid 1.02× |
+| `update-every-10th-10k` | 82.16 ms | 91.51 ms | 80.22 ms | 121.41 ms | Solid 1.02× |
+| `select-row` | 0.410 ms | 0.485 ms | 0.660 ms | 3.23 ms | Firsthand 1.18× |
+| `append-1k-to-1k` | 37.18 ms | 43.81 ms | 41.46 ms | 46.22 ms | Firsthand 1.12× |
+| `append-1k-to-10k` | 72.99 ms | 76.09 ms | 85.69 ms | 109.50 ms | Firsthand 1.04× |
+| `remove-row` | 2.25 ms | 2.97 ms | 3.67 ms | 5.33 ms | Firsthand 1.33× |
+| `swap-rows-1k` ~ | 2.82 ms | 33.38 ms | 4.05 ms | 5.60 ms | Firsthand 1.44× |
+| `swap-rows-10k` | 29.93 ms | 574.88 ms | 50.68 ms | 64.48 ms | Firsthand 1.69× |
+| `reverse-1k` | 30.97 ms | 34.32 ms | 32.69 ms | 34.35 ms | Firsthand 1.06× |
+| `reverse-10k` | 361.40 ms | 581.94 ms | 396.56 ms | 403.64 ms | Firsthand 1.10× |
+| `clear-1k` | 3.46 ms | 5.69 ms | 3.65 ms | 4.00 ms | Firsthand 1.05× |
+| `clear-10k` | 35.24 ms | 59.21 ms | 35.62 ms | 40.26 ms | Firsthand 1.01× |
+| `prepend-1k-to-10k` | 71.42 ms | 86.43 ms | 86.10 ms | 109.02 ms | Firsthand 1.21× |
+| `update-single-row-10k` | 27.78 ms | 32.01 ms | 25.83 ms | 65.43 ms | Solid 1.08× |
+| `conditional-branch-switch-1k` | 13.88 ms | 16.74 ms | 13.15 ms | 12.48 ms | Vue 1.05× |
+| `deep-tree-mount` | 1.05 ms | 1.40 ms | 1.04 ms | 1.13 ms | Solid 1.010× |
+| `context-change-1` ~ | 0.115 ms | 0.120 ms | 0.115 ms | 0.120 ms | Firsthand 1.000× |
+| `context-change-100` | 1.26 ms | 1.34 ms | 1.29 ms | 1.47 ms | Firsthand 1.02× |
+| `context-change-10k` | 135.40 ms | 135.19 ms | 129.46 ms | 158.36 ms | Solid 1.04× |
+| `rapid-updates-1k-unbatched` ~ | 0.485 ms | 2.32 ms | 0.730 ms | 2.57 ms | Firsthand 1.51× |
+| `rapid-updates-1k-batched` ~ | 0.115 ms | 0.205 ms | 0.155 ms | 0.135 ms | Firsthand 1.17× |
+| `portal-update` ~ | 0.070 ms | 0.105 ms | 0.070 ms | 0.095 ms | Firsthand 1.000× |
+| `input-event-latency` ~ | 0.135 ms | 0.235 ms | 0.145 ms | 0.160 ms | Firsthand 1.07× |
 
 | Against | Geometric mean of the per-scenario ratios | 95 % bootstrap CI | Claimable |
 | --- | ---: | :---: | :--- |
-| React 19.3.0 | **1.713×** | 1.356–2.331 | yes — the interval excludes 1.0 |
-| Solid 1.9.15 | **1.151×** | 1.079–1.233 | yes — the interval excludes 1.0 |
-| Vue 3.5.43 | **1.504×** | 1.270–1.801 | yes — the interval excludes 1.0 |
+| React 19.3.0 | **1.635×** | 1.300–2.219 | yes — the interval excludes 1.0 |
+| Solid 1.9.15 | **1.125×** | 1.056–1.206 | yes — the interval excludes 1.0 |
+| Vue 3.5.43 | **1.479×** | 1.246–1.775 | yes — the interval excludes 1.0 |
 
 **Fastest** names the winner of the row and its margin over the next one. The
 page is served cross-origin isolated, so `performance.now()` reads in 5 µs
@@ -354,10 +354,10 @@ of 1 000 rows, so it includes parsing and first-execution compilation.
 
 | | after mounting 1 000 rows | after 100 update cycles | after disposal | cold start |
 | --- | ---: | ---: | ---: | ---: |
-| **Firsthand** | 1.84 MB | 2.08 MB | 0.31 MB | 56.84 ms |
-| React | 2.22 MB | 2.87 MB | 0.68 MB | 73.43 ms |
-| Solid | 1.85 MB | 2.14 MB | 0.98 MB | 61.61 ms |
-| Vue | 2.21 MB | 2.15 MB | 0.69 MB | 76.70 ms |
+| **Firsthand** | 1.84 MB | 2.07 MB | 0.31 MB | 59.45 ms |
+| React | 2.22 MB | 2.99 MB | 0.80 MB | 76.19 ms |
+| Solid | 1.85 MB | 2.14 MB | 0.98 MB | 64.40 ms |
+| Vue | 2.21 MB | 2.15 MB | 0.69 MB | 78.80 ms |
 
 The third column is the one to read: it is what the page still holds once
 the tree has been torn down.

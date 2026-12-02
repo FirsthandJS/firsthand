@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-02
+
 ### Fixed
 
 - **`@firsthandjs/styled` froze a large page while it loaded.** Every rule was
@@ -1720,6 +1722,7 @@ strictReactivity: false })` restores the previous behaviour.
 - Whether `.value` access sites stay monomorphic in practice (R2, the one risk
   still open).
 
+[0.12.4]: https://github.com/firsthandjs/firsthand/releases/tag/v0.12.4
 [0.12.3]: https://github.com/firsthandjs/firsthand/releases/tag/v0.12.3
 [0.12.2]: https://github.com/firsthandjs/firsthand/releases/tag/v0.12.2
 [0.12.1]: https://github.com/firsthandjs/firsthand/releases/tag/v0.12.1
