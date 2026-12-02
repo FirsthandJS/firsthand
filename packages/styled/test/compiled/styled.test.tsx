@@ -18,8 +18,8 @@ afterEach(() => {
 
 /** Every rule currently in the sheet. */
 const rules = (): string[] =>
-  [...document.querySelectorAll('style[data-firsthand-styled]')].flatMap((sheet) =>
-    [...sheet.childNodes].map((node) => node.textContent ?? ''),
+  [...document.querySelectorAll<HTMLStyleElement>('style[data-firsthand-styled]')].flatMap(
+    (element) => [...(element.sheet?.cssRules ?? [])].map((rule) => rule.cssText),
   );
 
 /**
@@ -324,20 +324,30 @@ describe('composition', () => {
   });
 
   it('keeps nesting for the browser to resolve', () => {
-    const Box = styled.div`
-      color: red;
-      &:hover {
-        color: blue;
-      }
-      @media (min-width: 40rem) {
-        padding: 2rem;
-      }
-    `;
-    const view = mount(() => <Box />);
-
-    const rule = ruleFor(view.get('div'));
-    expect(rule).toContain('&:hover');
-    expect(rule).toContain('@media (min-width: 40rem)');
+    // What the sheet is handed, rather than what it kept: the test DOM does
+    // not implement nesting, and a browser does. Watched from before the
+    // declaration, because a static rule is inserted when it is declared.
+    const insertRule = vi.spyOn(CSSStyleSheet.prototype, 'insertRule');
+    try {
+      const Box = styled.div`
+        color: red;
+        &:hover {
+          color: blue;
+        }
+        @media (min-width: 40rem) {
+          padding: 2rem;
+        }
+      `;
+      const view = mount(() => <Box />);
+      const own = view.get('div').className;
+      const rule = insertRule.mock.calls
+        .map(([text]) => text)
+        .find((text) => text.startsWith(`.${own}`));
+      expect(rule).toContain('&:hover');
+      expect(rule).toContain('@media (min-width: 40rem)');
+    } finally {
+      insertRule.mockRestore();
+    }
   });
 });
 
@@ -361,6 +371,27 @@ describe('the theme', () => {
 
     expect(box.style.getPropertyValue(property)).toBe('teal');
     expect(rules()).toHaveLength(1);
+  });
+
+  it('puts a custom property back after a style string replaced it', () => {
+    const theme = signal({ accent: 'teal', depth: 1 });
+    const Box = styled.div`
+      color: ${(props) => String(props.theme['accent'])};
+    `;
+    const App = component(() => {
+      provide(ThemeContext, theme);
+      return <Box style="margin: 0" />;
+    });
+    const view = mount(() => <App />);
+    const box = view.get('div');
+    const property = /--\S+?-0/.exec(ruleFor(box))?.[0] ?? '';
+
+    // Whichever ran last, the style string and the property are both there
+    // once the theme changes, even to the same accent.
+    theme.value = { accent: 'teal', depth: 2 };
+
+    expect(box.style.getPropertyValue(property)).toBe('teal');
+    expect(box.style.margin).toBe('0px');
   });
 
   it('is readable on its own', () => {

@@ -139,7 +139,7 @@ function make<P>(base: string | Component<P>, fragment: CssFragment): Component<
     blocks: compiled.slots.some((slot) => slot.kind === 'block'),
   };
   if (!spec.blocks) {
-    insertRule(spec.baseClass, `${spec.selector(spec.baseClass)}{${staticText}}`);
+    insertRule(spec.baseClass, () => `${spec.selector(spec.baseClass)}{${staticText}}`);
   }
 
   const declared = component<P>(
@@ -256,7 +256,9 @@ function bindClass(
   bind(() => {
     const text = join(spec.compiled, (slot) => blockText(slot.fn(view)));
     const name = `${spec.id}-${hash(text)}`;
-    insertRule(name, `${spec.selector(name)}{${text}}`);
+    // The rule is only built when the sheet does not have it yet, which after
+    // the first instance is almost never.
+    insertRule(name, () => `${spec.selector(name)}{${text}}`);
     setClass(name);
   });
 }
@@ -275,7 +277,14 @@ function bindValues(spec: Spec, view: Record<string, unknown>, element: HTMLElem
     bind(() => {
       const value = slot.fn(view);
       const text = value === null || value === undefined || value === false ? '' : String(value);
-      host.style.setProperty(slot.property, text);
+      // A theme swap re-runs every slot that read the theme, and most resolve
+      // to what they already were — a light and a dark theme share their
+      // spacing. Compared with what the element has, not with what this slot
+      // last wrote: a `style` string replaces the whole inline style, and a
+      // re-run is what puts the property back.
+      if (host.style.getPropertyValue(slot.property) !== text) {
+        host.style.setProperty(slot.property, text);
+      }
     });
   }
 }

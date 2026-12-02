@@ -103,6 +103,12 @@ const Button = styled.button<{ $on?: boolean }>`
 Two instances that resolve the same way share one rule, and switching back to a
 resolution already in the sheet reuses it.
 
+Size is not a reason to hold back. Each new rule is handed to the browser on
+its own, through `insertRule`, so the cost of a rule does not grow with the
+sheet: a generated application with 7,192 rules and 5 MB of CSS loads with its
+styles in 0.75 s, where appending text took four minutes. The numbers, and how
+they are measured, are in `benchmarks/README.md` under `bench:styled`.
+
 ### Which props reach the element
 
 A prop reaches the element if the element has it: `disabled` does, `primary`
@@ -116,7 +122,7 @@ a `$`-prefixed prop never is.
 ### Nesting
 
 `&:hover`, `@media`, `& > li` — native CSS nesting, resolved by the browser.
-There is no preprocessor in the package, which is most of why it is 1.97 kB
+There is no preprocessor in the package, which is most of why it is 2.30 kB
 rather than 13.
 
 ### Theme

@@ -6,6 +6,43 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@firsthandjs/styled` froze a large page while it loaded.** Every rule was
+  appended to the `<style>` element as a text node, and a `<style>` element
+  whose text changes is re-parsed whole: the seven hundredth rule paid for
+  parsing the six hundred and ninety-nine before it. An application reported
+  1.6 s without a response on every load, from about 700 rules and 150 KB of
+  CSS, and about 10 ms for every rule added after that. Rules now go in through
+  `insertRule`, which parses only the rule it is given. Measured with the new
+  `npm run bench:styled`, which generates a large application and checks that
+  both versions style it identically before timing anything:
+
+  |                           | 735 rules        | 7,192 rules (5 MB) |
+  | ------------------------- | ---------------- | ------------------ |
+  | page load, styled         | 2,588 ms → 58 ms | 243 s → 747 ms     |
+  | 7 new components, later   | 91 ms → 2.8 ms   | 1,090 ms → 21 ms   |
+  | first theme switch        | 4,168 ms → 28 ms | 372 s → 468 ms     |
+  | theme switch, rules exist | 487 ms → 17 ms   | 43 s → 299 ms      |
+
+- **A styled component lost its styles for good when the `<style>` element was
+  removed** and a new one was made: the rules it had inserted were still
+  recorded as present. Every rule is now copied into the new element, and the
+  same happens when the element is moved, which empties a CSSOM sheet.
+
+### Changed
+
+- **`@firsthandjs/styled` does less work per update**, without any change to
+  what it renders: removing a global rule no longer walks `cssRules`, a custom
+  property that already holds its value is not written again — most of a theme
+  switch — and a block's rule text is only built when the rule is new.
+- **The `<style data-firsthand-styled>` element has no text any more.** Its
+  rules are in `element.sheet.cssRules`, and in the Styles panel as before. A
+  prerender step that serialises the page (`outerHTML`, `page.content()`) has
+  to write them out itself; `docs/reference/styled.md` shows how. `@import` in
+  `createGlobalStyle` is dropped, as it only ever worked when it happened to be
+  the first rule in the sheet.
+
 ## [0.12.3] - 2026-11-24
 
 ### Fixed

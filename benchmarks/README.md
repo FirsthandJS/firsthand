@@ -199,6 +199,7 @@ npm run bench:reconcilers   # which keyed reconciler to ship (ADR-0010)
 npm run bench:micro         # element host cost, delegated vs direct events
 npm run bench:profile       # what allocates, and where the self time goes
 npm run bench:deep          # an array in a signal against `deepSignal`
+npm run bench:styled        # a large application's styles, against a git ref
 npm run bench:latency       # where the two sub-millisecond scenarios go
 npm run bench:ic            # whether `.value` goes megamorphic (R2)
 ```
@@ -267,6 +268,32 @@ does nothing still costs 3.8 µs of the 5.0. The dispatch, not the update, is
 most of it, and 30.2 µs of the 41.4 is the browser laying the page out after
 a keystroke. So no API changed and no compiler path was rewritten on the
 strength of these two rows, which is what the measurement was for.
+
+`bench:styled` started from a report: an application built on
+`@firsthandjs/styled` froze for 1.6 s on every load, from about 700 rules. It
+generates applications of 500, 2,000 and 5,000 styled components — plain
+blocks, themed components with states and breakpoints, and design-system
+primitives whose variant blocks read the theme, plus global styles and
+keyframes — and measures them against the package as it is in a git ref
+(`STYLED_BASELINE`, `main` by default), in one browser session, each load on a
+fresh page. Before anything is timed, both versions must give a sample of
+elements the same computed styles. Every time stops after the browser has
+styled and laid out the page.
+
+| Rules (CSS)  | page load, before → after | 7 new components later | first theme switch | theme switch again |
+| ------------ | ------------------------: | ---------------------: | -----------------: | -----------------: |
+| 735 (516 KB) |          2,588 ms → 58 ms |         91 ms → 2.8 ms |   4,168 ms → 28 ms |     487 ms → 17 ms |
+| 2,885 (2 MB) |           39.8 s → 234 ms |        392 ms → 8.4 ms |    60.6 s → 129 ms |      7.0 s → 81 ms |
+| 7,192 (5 MB) |            243 s → 747 ms |       1,090 ms → 21 ms |     372 s → 468 ms |      43 s → 299 ms |
+
+The previous version appended each rule to the `<style>` element as text, and
+a `<style>` whose text changes is re-parsed whole — so a load was quadratic in
+the size of its CSS. Above 1,000 components the previous version is measured
+once (`STYLED_ONCE_ABOVE`); a single one of its loads takes minutes. The time
+left after the fix is mostly the browser's: `npm run bench:styled` has a
+companion, `node benchmarks/styled/profile.mjs`, which records a CPU profile
+of one load, and style recalculation and layout are about half of it, with
+parsing each rule most of the rest.
 
 Each writes its own file under `results/`. None of them feeds an aggregate,
 because none of them is a comparison.

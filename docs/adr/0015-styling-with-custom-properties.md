@@ -91,6 +91,18 @@ signal write, and only the custom properties that read the theme change.
   style keep it until the last one leaves. Nothing else is ever removed, which
   is correct — a class that was used once may be used again, and the text is
   bytes.
+- _Amended (0.12.4):_ rules enter the sheet through `insertRule`, not as text
+  nodes appended to the `<style>` element. Changing a `<style>` element's text
+  makes the browser discard and re-parse the whole sheet, so inserting rules
+  one at a time was quadratic in the size of the CSS: an application reported
+  a 1.6 s freeze on every load from about 700 rules and 150 KB. `insertRule`
+  parses the one rule it is given. A global style with several rules is split
+  by the browser's parser (a scratch `CSSStyleSheet`), and the package keeps
+  its own list of rule keys in the sheet's order, so removal never reads
+  `cssRules`. A sheet the browser rebuilt — because the element was moved or
+  removed — is noticed on the next insert and its rules are copied over.
+  `benchmarks/styled/` measures it: a load of 735 rules from 2.6 s to 58 ms,
+  and of 7,192 rules from four minutes to 0.75 s.
 
 ## DX implications
 
@@ -102,6 +114,9 @@ signal write, and only the custom properties that read the theme change.
   property rather than an error. Documented, and the shape is unusual.
 - No autoprefixing and no `&` rewriting means one less thing between what you
   wrote and what the browser got.
+- _Since 0.12.4_ the `<style data-firsthand-styled>` element is empty in the
+  Elements panel: its rules live in the CSSOM. The Styles panel shows them as
+  before, and `element.sheet.cssRules` lists them.
 
 ## Rejected alternatives
 

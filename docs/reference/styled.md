@@ -1,6 +1,6 @@
 # @firsthandjs/styled
 
-[Reference index](../README.md#reference) · 2.06 kB gzip · depends on
+[Reference index](../README.md#reference) · 2.30 kB gzip · depends on
 `@firsthandjs/dom`
 
 Styled components, compiled once per template rather than once per instance.
@@ -153,3 +153,23 @@ application removes the styles of everything currently mounted.
 
 `hash` is the same function used to name classes, exported so a test can assert
 a class name without hard-coding it.
+
+Every rule lives in one `<style data-firsthand-styled>` element in `<head>`,
+inserted through the CSSOM (`insertRule`) rather than as text, so adding a rule
+parses that rule and not the whole sheet. The element's text is therefore
+empty; read the rules from `element.sheet.cssRules`, or in the browser's Styles
+panel, which shows them as usual. A test that checks what was inserted reads
+`cssRules` the same way.
+
+Three consequences of rules living in the CSSOM:
+
+- **Serialising the page carries no styles.** `outerHTML`, `cloneNode`, and a
+  headless browser's `page.content()` see an empty `<style>`. A prerender step
+  that snapshots the page should write the rules out itself:
+  `[...element.sheet.cssRules].map((rule) => rule.cssText).join('\n')`.
+- **Moving the element empties it.** A browser rebuilds a moved `<style>`'s
+  sheet from its text. The package notices on the next rule it inserts and
+  copies every rule back, in order — into a new element if the old one was
+  removed — but until then the page is unstyled. Leave the element where it is.
+- **`@import` in `createGlobalStyle` is dropped.** It may only come first in a
+  sheet, and this sheet is shared. Put imports in a `<link>` or your own CSS.

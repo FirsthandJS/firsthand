@@ -30,7 +30,9 @@ const FRAGMENT: unique symbol = Symbol('firsthand.css');
  * function — which is how a conditional block is written.
  */
 export function css(strings: TemplateStringsArray, ...values: unknown[]): CssFragment {
-  return { [FRAGMENT]: true, strings: [...strings], values } as CssFragment;
+  // The template's own array, not a copy: a template literal's strings are
+  // frozen, and one interpolation returning `css` runs this on every render.
+  return { [FRAGMENT]: true, strings, values } as CssFragment;
 }
 
 export function isFragment(value: unknown): value is CssFragment {
