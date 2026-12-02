@@ -1,6 +1,6 @@
 {
   "name": "@firsthandjs/data-axios",
-  "version": "0.12.3",
+  "version": "0.12.4",
   "description": "Loaders for Axios, for @firsthandjs/data. Takes your client; never configures it.",
   "license": "MIT",
   "author": "IgorAnowsky",
@@ -23,7 +23,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@firsthandjs/data": "0.12.3"
+    "@firsthandjs/data": "0.12.4"
   },
   "engines": {
     "node": ">=20.11.0"
