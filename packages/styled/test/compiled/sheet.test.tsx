@@ -2,7 +2,7 @@
  * The stylesheet itself: keyframes, global styles, what is written into it and
  * what restyling a styled component does to it.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { component, provide, signal } from '@firsthandjs/dom';
 import { cleanup, mount } from '@firsthandjs/testing';
 import {
@@ -21,8 +21,8 @@ afterEach(() => {
 
 /** Every rule currently in the sheet. */
 const rules = (): string[] =>
-  [...document.querySelectorAll('style[data-firsthand-styled]')].flatMap((sheet) =>
-    [...sheet.childNodes].map((node) => node.textContent ?? ''),
+  [...document.querySelectorAll<HTMLStyleElement>('style[data-firsthand-styled]')].flatMap(
+    (element) => [...(element.sheet?.cssRules ?? [])].map((rule) => rule.cssText),
   );
 
 /**
@@ -72,12 +72,43 @@ describe('keyframes and global styles', () => {
       body { margin: 0; }
     `;
     const view = mount(() => <Global />);
+    // The sheet holds parsed rules, which the browser writes out its own way.
+    const body = (): boolean => rules().some((rule) => /^body \{ margin: 0(px)?; \}$/.test(rule));
 
-    expect(rules().some((rule) => rule.includes('body { margin: 0; }'))).toBe(true);
+    expect(body()).toBe(true);
 
     view.unmount();
 
-    expect(rules().some((rule) => rule.includes('body { margin: 0; }'))).toBe(false);
+    expect(body()).toBe(false);
+  });
+
+  it('inserts every rule of a global style, and removes every one', () => {
+    const Global = createGlobalStyle`
+      body { margin: 0; }
+      a { color: teal; }
+      p + p { margin-top: 1em; }
+    `;
+    const view = mount(() => <Global />);
+
+    expect(rules()).toHaveLength(3);
+    expect(rules().some((rule) => rule.startsWith('a {') && rule.includes('teal'))).toBe(true);
+
+    view.unmount();
+
+    expect(rules()).toEqual([]);
+  });
+
+  it('drops what does not parse, as a stylesheet would, without throwing', () => {
+    const Global = createGlobalStyle`
+      this is not css
+    `;
+    const Box = styled.div`
+      color: red;
+    `;
+
+    expect(() => mount(() => <Global />)).not.toThrow();
+    const view = mount(() => <Box />);
+    expect(ruleFor(view.get('div'))).toContain('color: red');
   });
 
   it('re-inserts global styles when the theme changes', () => {
@@ -162,6 +193,131 @@ describe('the sheet', () => {
     const view = mount(() => <Second />);
 
     expect(ruleFor(view.get('div'))).toContain('color: blue');
+  });
+
+  it('takes a global rule out of its own sheet after someone removed the element', () => {
+    const Global = createGlobalStyle`
+      body { margin: 0; }
+    `;
+    const view = mount(() => <Global />);
+    const element = document.querySelector<HTMLStyleElement>('style[data-firsthand-styled]');
+    const sheet = element?.sheet as CSSStyleSheet;
+    element?.remove();
+
+    expect(() => {
+      view.unmount();
+    }).not.toThrow();
+    expect(sheet.cssRules).toHaveLength(0);
+  });
+
+  it('brings every rule back when its element was moved', () => {
+    const First = styled.div`
+      color: red;
+    `;
+    const first = mount(() => <First />);
+    // A head manager reordering `<head>`: the browser rebuilds the sheet from
+    // the element's text, which holds none of the rules.
+    const element = document.querySelector('style[data-firsthand-styled]') as HTMLStyleElement;
+    document.head.appendChild(element);
+    expect(rules()).toHaveLength(0);
+
+    const Second = styled.div`
+      color: blue;
+    `;
+    const second = mount(() => <Second />);
+
+    expect(ruleFor(first.get('div'))).toContain('color: red');
+    expect(ruleFor(second.get('div'))).toContain('color: blue');
+    expect(document.querySelectorAll('style[data-firsthand-styled]')).toHaveLength(1);
+  });
+
+  it('brings every rule back into a new element when its element was removed', () => {
+    const First = styled.div`
+      color: red;
+    `;
+    const first = mount(() => <First />);
+    document.querySelector('style[data-firsthand-styled]')?.remove();
+
+    const Second = styled.div`
+      color: blue;
+    `;
+    mount(() => <Second />);
+
+    expect(ruleFor(first.get('div'))).toContain('color: red');
+    expect(rules()).toHaveLength(2);
+  });
+
+  it('removes a global rule from the sheet it was copied into', () => {
+    const Global = createGlobalStyle`
+      body { margin: 0; }
+      a { color: teal; }
+    `;
+    const global = mount(() => <Global />);
+    document.head.appendChild(document.querySelector('style[data-firsthand-styled]') as Node);
+    // The next new rule is what notices the move.
+    const Box = styled.div`
+      color: red;
+    `;
+    mount(() => <Box />);
+    expect(rules()).toHaveLength(3);
+
+    global.unmount();
+
+    expect(rules()).toHaveLength(1);
+    expect(rules()[0]).toContain('color: red');
+  });
+
+  it('keeps the order straight when a rule cannot be copied', () => {
+    const Global = createGlobalStyle`
+      body { margin: 0; }
+      a { color: teal; }
+    `;
+    const global = mount(() => <Global />);
+    document.querySelector('style[data-firsthand-styled]')?.remove();
+    const insertRule = vi.spyOn(CSSStyleSheet.prototype, 'insertRule');
+    // The copy of `body` fails; `a` and the new rule still go in.
+    insertRule.mockImplementationOnce(() => {
+      throw new DOMException('refused', 'SyntaxError');
+    });
+    const Box = styled.div`
+      color: red;
+    `;
+    mount(() => <Box />);
+    insertRule.mockRestore();
+    expect(rules()).toHaveLength(2);
+
+    global.unmount();
+
+    expect(rules()).toHaveLength(1);
+    expect(rules()[0]).toContain('color: red');
+  });
+
+  it('inserts a block rule again after a reset', () => {
+    const Box = styled.div`
+      ${() => 'color: red;'}
+    `;
+    mount(() => <Box />);
+    expect(rules()).toHaveLength(1);
+
+    cleanup();
+    resetStyles();
+    expect(rules()).toHaveLength(0);
+
+    const view = mount(() => <Box />);
+    expect(ruleFor(view.get('div'))).toContain('color: red');
+  });
+
+  it('goes through the CSSOM, one rule at a time, never through text', () => {
+    const Box = styled.div`
+      color: red;
+    `;
+    mount(() => <Box />);
+    const element = document.querySelector('style[data-firsthand-styled]');
+
+    // Text in a `<style>` is re-parsed whole on every change; that is what
+    // made a page with hundreds of rules take seconds to load.
+    expect(element?.childNodes).toHaveLength(0);
+    expect(rules()).toHaveLength(1);
   });
 });
 

@@ -8,7 +8,7 @@ styled-components' API, on a framework that renders once.
 npm install @firsthandjs/styled
 ```
 
-2.02 kB gzip, against styled-components v6's 13.03 kB with React already
+2.30 kB gzip, against styled-components v6's 13.03 kB with React already
 external — both measured the same way, by bundling the package with its peers
 excluded. It needs no React, and no preprocessor.
 
@@ -83,7 +83,24 @@ resolution already in the sheet reuses it.
 
 `&:hover`, `@media`, `& > li` — all of it is **native CSS nesting**, which
 every browser this framework supports has. There is no preprocessor in this
-package, which is most of why it is 2.02 kB rather than 13.
+package, which is most of why it is 2.30 kB rather than 13.
+
+## Hundreds of components
+
+Rules go into the stylesheet through `insertRule`, one parsed rule at a time.
+Appending them as text — the obvious way — makes the browser re-parse the whole
+sheet on every insert, which is quadratic: a page with 735 rules took 2.6 s to
+load that way. `npm run bench:styled` generates large applications and measures
+them against the previous version:
+
+| Rules (CSS)  | Page load, styled | First theme switch |
+| ------------ | ----------------: | -----------------: |
+| 735 (516 KB) |             58 ms |              28 ms |
+| 2,885 (2 MB) |            234 ms |             129 ms |
+| 7,192 (5 MB) |            747 ms |             468 ms |
+
+The `<style data-firsthand-styled>` element therefore has no text: its rules
+are in `element.sheet.cssRules` and in the Styles panel.
 
 ## Props
 

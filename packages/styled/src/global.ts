@@ -24,7 +24,7 @@ export function keyframes(strings: TemplateStringsArray, ...values: unknown[]): 
   }
   const text = joinStatic(compiled);
   const name = `k${hash(text)}`;
-  insert(name, `@keyframes ${name}{${text}}`);
+  insert(name, () => `@keyframes ${name}{${text}}`);
   return name;
 }
 
@@ -62,7 +62,7 @@ export function createGlobalStyle(
       const rule = join(compiled, (slot) => blockText(slot.fn(view)));
       const key = `g${hash(rule)}`;
       drop();
-      insert(key, rule);
+      insert(key, () => rule);
       current = key;
     });
 

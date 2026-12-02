@@ -15,9 +15,9 @@ afterEach(() => {
 });
 
 const rules = (): string[] =>
-  [...document.querySelectorAll('style[data-firsthand-styled]')]
-    .flatMap((sheet) => [...sheet.childNodes])
-    .map((node) => node.textContent ?? '');
+  [...document.querySelectorAll<HTMLStyleElement>('style[data-firsthand-styled]')].flatMap(
+    (element) => [...(element.sheet?.cssRules ?? [])].map((rule) => rule.cssText),
+  );
 
 describe('restyling, combined with everything else', () => {
   it('keeps custom properties working through a wrapped level', () => {
