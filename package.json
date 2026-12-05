@@ -59,7 +59,7 @@
     "@babel/core": "^8.0.7",
     "@babel/generator": "^8.0.6",
     "@babel/parser": "^7.29.9",
-    "@babel/plugin-syntax-jsx": "^8.0.1",
+    "@babel/plugin-syntax-jsx": "^8.1.5",
     "@babel/plugin-syntax-typescript": "^8.0.3",
     "@babel/types": "^8.0.6",
     "@eslint/js": "^10.0.1",
